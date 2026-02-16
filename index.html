@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mistrz Matematyki - Algebra i Potęgi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap");
+
+      body {
+        font-family: "Poppins", sans-serif;
+        background: #f8fafc;
+        color: #1e293b;
+      }
+
+      .math-card {
+        background: white;
+        border-radius: 32px;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.04);
+      }
+
+      .info-board {
+        background: white;
+        border: 2px solid #e2e8f0;
+        border-radius: 20px;
+        position: relative;
+        overflow: hidden;
+        transition: all 0.3s ease;
+      }
+
+      .info-board.theory {
+        border-left: 8px solid #10b981;
+      }
+      .info-board.feedback {
+        border-left: 8px solid #6366f1;
+      }
+
+      .keyword-green {
+        color: #059669;
+        font-weight: 700;
+      }
+      .keyword-red {
+        color: #dc2626;
+        font-weight: 700;
+      }
+
+      .option-btn {
+        border: 2px solid #f1f5f9;
+        background: white;
+        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        cursor: pointer;
+      }
+
+      .option-btn:hover:not(:disabled) {
+        border-color: #6366f1;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(99, 102, 241, 0.1);
+      }
+
+      .option-btn.correct {
+        border-color: #10b981;
+        background: #f0fdf4;
+        color: #166534;
+      }
+      .option-btn.wrong {
+        border-color: #ef4444;
+        background: #fef2f2;
+        color: #991b1b;
+      }
+
+      .math-toolbar-btn {
+        background: white;
+        border: 2px solid #e2e8f0;
+        padding: 12px 20px;
+        border-radius: 16px;
+        font-weight: 700;
+        font-size: 1.25rem;
+        color: #475569;
+        transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='red'><path d='M7 2l12 11.2l-5.8 0.8l3.3 6.5l-2.5 1.3l-3.3-6.4l-3.7 3.6z'/></svg>"),
+          pointer;
+      }
+
+      .math-toolbar-btn:hover {
+        border-color: #dc2626;
+        color: #dc2626;
+        background: #fff1f2;
+        transform: scale(1.3);
+        z-index: 20;
+      }
+
+      .progress-bar-inner {
+        background: linear-gradient(90deg, #6366f1 0%, #a855f7 100%);
+        transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: scale(0.95);
+        }
+        to {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+
+      .animate-pop {
+        animation: fadeIn 0.4s ease-out;
+      }
+    </style>
+  </head>
+  <body class="p-4 md:p-12">
+    <div id="app" class="max-w-4xl mx-auto">
+      <!-- Header -->
+      <div
+        class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8"
+      >
+        <div>
+          <h1 class="text-3xl font-black text-slate-900 tracking-tight">
+            Test Matematyczny <span class="text-indigo-600">Klasa 7</span>
+          </h1>
+          <p id="session-info" class="text-slate-500 font-medium"></p>
+        </div>
+        <div class="flex items-center gap-4">
+          <div class="text-right">
+            <p
+              id="progress-text"
+              class="text-xs font-black text-slate-400 uppercase tracking-widest mb-1"
+            ></p>
+            <div class="w-32 h-2 bg-slate-200 rounded-full overflow-hidden">
+              <div
+                id="progress-fill"
+                class="progress-bar-inner h-full"
+                style="width: 0%"
+              ></div>
+            </div>
+          </div>
+          <button
+            onclick="confirmReset()"
+            class="p-2 hover:bg-slate-100 rounded-full transition"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="h-5 w-5 text-slate-400"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Workspace -->
+      <div class="math-card overflow-hidden">
+        <div class="p-8 md:p-12">
+          <div id="flag-indicator" class="hidden mb-4">
+            <span
+              class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-600"
+            >
+              <span
+                class="w-2 h-2 bg-rose-500 rounded-full mr-2 animate-pulse"
+              ></span>
+              POWTÓRKA BŁĘDÓW
+            </span>
+          </div>
+          <h2
+            id="question-text"
+            class="text-2xl md:text-3xl font-bold text-slate-800 leading-snug mb-8"
+          ></h2>
+
+          <div id="theory-wrapper">
+            <button
+              id="theory-btn"
+              onclick="toggleTheory()"
+              class="group flex items-center text-sm font-bold text-emerald-600 hover:text-emerald-700 transition"
+            >
+              <span
+                class="w-8 h-8 flex items-center justify-center bg-emerald-50 rounded-full mr-3 group-hover:scale-110 transition"
+                >💡</span
+              >
+              <span>Potrzebujesz podpowiedzi?</span>
+            </button>
+            <div
+              id="theory-content"
+              class="hidden animate-pop mt-6 info-board theory p-6 shadow-sm"
+            >
+              <h4
+                class="text-emerald-700 font-black text-xs uppercase tracking-widest mb-3"
+              >
+                Wskazówki teoretyczne:
+              </h4>
+              <div
+                id="theory-text"
+                class="text-slate-700 leading-relaxed italic"
+              ></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="interaction-section" class="px-8 md:px-12 pb-12">
+          <div id="interaction-area"></div>
+
+          <div
+            id="feedback-area"
+            class="hidden animate-pop mt-8 pt-8 border-t border-slate-100"
+          >
+            <div
+              id="motivational-message"
+              class="mb-6 p-4 rounded-2xl text-center font-bold text-lg"
+            ></div>
+
+            <div class="info-board feedback p-6 shadow-md mb-6">
+              <div class="flex items-center gap-3 mb-4">
+                <span class="text-indigo-600 text-xl font-bold">✨</span>
+                <h4 class="text-slate-800 font-bold">Analiza zadania:</h4>
+              </div>
+              <p
+                id="explanation-text"
+                class="text-slate-600 leading-relaxed mb-6"
+              ></p>
+              <div
+                class="bg-indigo-50 rounded-2xl p-4 flex items-center justify-between"
+              >
+                <span
+                  class="text-indigo-900 font-black text-sm uppercase tracking-wider"
+                  >Poprawny wynik:</span
+                >
+                <span
+                  id="answer-reveal"
+                  class="text-2xl font-black text-indigo-600"
+                ></span>
+              </div>
+            </div>
+            <button
+              onclick="goNext()"
+              class="w-full bg-slate-900 hover:bg-black text-white font-black py-5 rounded-2xl shadow-xl transition transform active:scale-95"
+            >
+              IDĘ DALEJ!
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div
+      id="result-modal"
+      class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-md flex items-center justify-center p-4 z-50"
+    >
+      <div
+        class="bg-white rounded-[40px] p-10 max-w-sm w-full text-center shadow-2xl animate-pop"
+      >
+        <div id="modal-icon" class="text-7xl mb-6"></div>
+        <h2
+          id="modal-title"
+          class="text-3xl font-black text-slate-900 mb-2"
+        ></h2>
+        <p id="modal-body" class="text-slate-500 mb-8 font-medium"></p>
+        <button
+          id="modal-btn"
+          class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-black py-4 rounded-2xl shadow-lg transition"
+        ></button>
+      </div>
+    </div>
+
+    <script>
+      function formatText(text) {
+        return text
+          .replace(/\*(.*?)\*/g, '<span class="keyword-green">$1</span>')
+          .replace(/\!(.*?)\!/g, '<span class="keyword-red">$1</span>')
+          .replace(
+            /\b(x|y|a|b|c|m|n)\b/g,
+            '<span class="font-mono font-bold text-indigo-600">$1</span>'
+          );
+      }
+
+      const goodMessages = [
+        "Genialnie! 🌟",
+        "Brawo! 🚀",
+        "Znakomicie! 🔥",
+        "Świetna robota! ✨",
+        "Perfekcyjnie! 💎",
+      ];
+      const encouragementMessages = [
+        "Blisko! 💪",
+        "Spokojnie, uczymy się! 🧩",
+        "Zerknij na analizę. 📚",
+        "Następnym razem się uda! 🌈",
+        "Prawie! 🏃‍♂️",
+      ];
+
+      const openQuestions = [
+        {
+          id: 1,
+          type: "open",
+          q: "Oblicz wartość wyrażenia 3x - 5 dla x = 4",
+          theory:
+            "Podstaw liczbę 4 w miejsce x i wykonaj mnożenie, a potem odejmowanie.",
+          keywords: ["7"],
+          exp: "3 · 4 - 5 = 12 - 5 = *7*.",
+          ans: "7",
+        },
+        {
+          id: 2,
+          type: "open",
+          q: "Uprość wyrażenie: 5a + 3b - 2a + b",
+          theory: "Zredukuj wyrazy podobne: a do a, b do b.",
+          keywords: ["3a+4b", "3a + 4b"],
+          exp: "5a - 2a = *3a*. 3b + b = *4b*. Wynik: *3a + 4b*.",
+          ans: "3a + 4b",
+        },
+        {
+          id: 3,
+          type: "open",
+          q: "Rozwiąż równanie: 2x + 10 = 26",
+          theory: "Odejmij 10 od obu stron, potem podziel przez 2.",
+          keywords: ["8"],
+          exp: "2x = 16 => x = 16 : 2 = *8*.",
+          ans: "x = 8",
+        },
+        {
+          id: 4,
+          type: "open",
+          q: "Zapisz w postaci jednej potęgi: (a³)⁵",
+          theory: "Przy potęgowaniu potęgi wykładniki !mnożymy!.",
+          keywords: ["a^15", "a¹⁵"],
+          exp: "a³ˣ⁵ = *a¹⁵*.",
+          ans: "a¹⁵",
+        },
+        {
+          id: 5,
+          type: "open",
+          q: "Oblicz: (-4)² - 2³",
+          theory: "(-4)² jest dodatnie, 2³ to 8.",
+          keywords: ["8"],
+          exp: "16 - 8 = *8*.",
+          ans: "8",
+        },
+        {
+          id: 6,
+          type: "open",
+          q: "Ile wynosi połowa liczby 4⁸?",
+          theory: "Zapisz 4 jako 2². Połowa to dzielenie przez 2¹.",
+          keywords: ["2^15", "2¹⁵"],
+          exp: "4⁸ = (2²)⁸ = 2¹⁶. Połowa to 2¹⁶ : 2¹ = *2¹⁵*.",
+          ans: "2¹⁵",
+        },
+        {
+          id: 7,
+          type: "open",
+          q: "Rozwiąż: 5(x - 2) = 15",
+          theory: "Najpierw podziel przez 5 lub wymnóż nawias.",
+          keywords: ["5"],
+          exp: "x - 2 = 3 => x = *5*.",
+          ans: "x = 5",
+        },
+        {
+          id: 8,
+          type: "open",
+          q: "Zredukuj: 10x - (2x + 3)",
+          theory:
+            "Minus przed nawiasem zmienia znaki !wszystkich! wyrazów w środku.",
+          keywords: ["8x-3", "8x - 3"],
+          exp: "10x - 2x - 3 = *8x - 3*.",
+          ans: "8x - 3",
+        },
+        {
+          id: 9,
+          type: "open",
+          q: "Oblicz: 2,5 · 10³",
+          theory: "Pomnóż przez 1000 (przesuń przecinek o 3 miejsca).",
+          keywords: ["2500"],
+          exp: "2,5 · 1000 = *2500*.",
+          ans: "2500",
+        },
+        {
+          id: 10,
+          type: "open",
+          q: "Podaj wynik: 0⁰ (Dla dowolnego a różnego od 0, a⁰ = 1. Co jeśli a=5?) Ile to 5⁰?",
+          theory: "Każda liczba różna od zera do potęgi 0 to 1.",
+          keywords: ["1"],
+          exp: "5⁰ = *1*.",
+          ans: "1",
+        },
+      ];
+
+      const choiceQuestions = [
+        {
+          id: 11,
+          type: "choice",
+          q: "Wyrażenie 'podwojona suma liczb a i b' to:",
+          theory: "Najpierw suma (a+b), potem podwojona (razy 2).",
+          options: ["2(a + b)", "2a + b", "a + 2b", "2ab"],
+          correctText: "2(a + b)",
+          exp: "Musi być nawias, aby suma była brana w całości: *2(a+b)*.",
+          ans: "2(a+b)",
+        },
+        {
+          id: 12,
+          type: "choice",
+          q: "Wynik działania x⁷ · x³ to:",
+          theory: "Przy mnożeniu potęg wykładniki dodajemy.",
+          options: ["x¹⁰", "x²¹", "x⁴", "2x¹⁰"],
+          correctText: "x¹⁰",
+          exp: "7 + 3 = 10. Wynik: *x¹⁰*.",
+          ans: "x¹⁰",
+        },
+        {
+          id: 13,
+          type: "choice",
+          q: "Liczba o 3 mniejsza od x to:",
+          theory: "Mniejsza 'o' oznacza odejmowanie.",
+          options: ["x - 3", "3 - x", "x/3", "3x"],
+          correctText: "x - 3",
+          exp: "Od x odejmujemy 3: *x - 3*.",
+          ans: "x - 3",
+        },
+        {
+          id: 14,
+          type: "choice",
+          q: "Jeśli x = -1, to wartość x³ wynosi:",
+          theory: "Sześcian liczby ujemnej jest ujemny.",
+          options: ["-1", "1", "-3", "3"],
+          correctText: "-1",
+          exp: "(-1)·(-1)·(-1) = *-1*.",
+          ans: "-1",
+        },
+        {
+          id: 15,
+          type: "choice",
+          q: "Ułamek 2/5 to jaki procent?",
+          theory: "Rozszerz do mianownika 100.",
+          options: ["40%", "20%", "25%", "2%"],
+          correctText: "40%",
+          exp: "2/5 = 40/100 = *40%*.",
+          ans: "40%",
+        },
+        {
+          id: 16,
+          type: "choice",
+          q: "Wyrażenie 4a - 6a + a jest równe:",
+          theory: "Pamiętaj, że samo 'a' to '1a'.",
+          options: ["-a", "a", "-3a", "0"],
+          correctText: "-a",
+          exp: "4 - 6 + 1 = -1. Czyli *-a*.",
+          ans: "-a",
+        },
+        {
+          id: 17,
+          type: "choice",
+          q: "Która liczba spełnia równanie x + 5 = 2?",
+          theory: "Podstaw i sprawdź lub rozwiąż.",
+          options: ["-3", "3", "7", "-7"],
+          correctText: "-3",
+          exp: "-3 + 5 = 2. Zgadza się!",
+          ans: "-3",
+        },
+        {
+          id: 18,
+          type: "choice",
+          q: "Potęga (-2)⁴ jest równa:",
+          theory: "Parzysty wykładnik daje wynik dodatni.",
+          options: ["16", "-16", "8", "-8"],
+          correctText: "16",
+          exp: "2·2·2·2 = 16. Wynik !dodatni!.",
+          ans: "16",
+        },
+        {
+          id: 19,
+          type: "choice",
+          q: "Iloczyn liczb 2 i x powiększony o 5 to:",
+          theory: "Iloczyn to mnożenie.",
+          options: ["2x + 5", "2 + x + 5", "5x + 2", "2(x + 5)"],
+          correctText: "2x + 5",
+          exp: "Mnożymy 2 przez x i dodajemy 5: *2x + 5*.",
+          ans: "2x + 5",
+        },
+        {
+          id: 20,
+          type: "choice",
+          q: "Wynik działania 10⁸ : 10⁵ wynosi:",
+          theory: "Odejmujemy wykładniki.",
+          options: ["1000", "100", "10", "10¹³"],
+          correctText: "1000",
+          exp: "10⁸⁻⁵ = 10³ = *1000*.",
+          ans: "1000",
+        },
+      ];
+
+      let state = {
+        questions: [],
+        flagged: [],
+        currentIndex: 0,
+        correctCount: 0,
+        isReview: false,
+      };
+
+      function resetToStart() {
+        state.questions = [
+          ...openQuestions.sort(() => Math.random() - 0.5),
+          ...choiceQuestions.sort(() => Math.random() - 0.5),
+        ].sort(() => Math.random() - 0.5);
+        state.flagged = [];
+        state.currentIndex = 0;
+        state.correctCount = 0;
+        state.isReview = false;
+        render();
+      }
+
+      function toggleTheory() {
+        document.getElementById("theory-content").classList.toggle("hidden");
+      }
+
+      function render() {
+        const q = state.questions[state.currentIndex];
+        const interaction = document.getElementById("interaction-area");
+        const feedback = document.getElementById("feedback-area");
+
+        document.getElementById("question-text").innerText = q.q;
+        document.getElementById("theory-text").innerHTML = formatText(q.theory);
+        document.getElementById("theory-content").classList.add("hidden");
+        document
+          .getElementById("flag-indicator")
+          .classList.toggle("hidden", !state.isReview);
+
+        const progress =
+          ((state.currentIndex + 1) / state.questions.length) * 100;
+        document.getElementById("progress-fill").style.width = `${progress}%`;
+        document.getElementById("progress-text").innerText = `Zadanie ${
+          state.currentIndex + 1
+        } / ${state.questions.length}`;
+        document.getElementById("session-info").innerText = state.isReview
+          ? "Poprawianie błędów"
+          : "Liczby i Wyrażenia Algebraiczne";
+
+        feedback.classList.add("hidden");
+        interaction.innerHTML = "";
+
+        if (q.type === "choice") {
+          const grid = document.createElement("div");
+          grid.className = "grid grid-cols-1 sm:grid-cols-2 gap-4";
+          q.options.forEach((opt) => {
+            const b = document.createElement("button");
+            b.className =
+              "option-btn p-5 rounded-2xl text-left font-bold text-slate-700 shadow-sm";
+            b.innerText = opt;
+            b.onclick = () => handleChoice(opt, b);
+            grid.appendChild(b);
+          });
+          interaction.appendChild(grid);
+        } else {
+          const wrap = document.createElement("div");
+          wrap.className = "space-y-4";
+          const hint = document.createElement("p");
+          hint.className =
+            "text-red-600 font-bold text-sm mb-2 flex items-center gap-2 animate-pulse";
+          hint.innerHTML =
+            '<span class="text-xl">👉</span> KLIKNIJ ZNAK, ABY DODAĆ:';
+          const toolbar = document.createElement("div");
+          toolbar.className = "flex flex-wrap gap-2 mb-4";
+          [
+            "⁰",
+            "¹",
+            "²",
+            "³",
+            "⁴",
+            "⁵",
+            "⁶",
+            "⁷",
+            "⁸",
+            "⁹",
+            "x",
+            "a",
+            "b",
+            "+",
+            "-",
+            "=",
+            ":",
+            "·",
+            "(",
+            ")",
+          ].forEach((sym) => {
+            const b = document.createElement("button");
+            b.className = "math-toolbar-btn";
+            b.innerText = sym;
+            b.onclick = () => {
+              const input = document.getElementById("math-input");
+              const start = input.selectionStart;
+              input.value =
+                input.value.substring(0, start) +
+                sym +
+                input.value.substring(input.selectionEnd);
+              input.focus();
+            };
+            toolbar.appendChild(b);
+          });
+          const input = document.createElement("textarea");
+          input.id = "math-input";
+          input.className =
+            "w-full p-6 border-2 border-slate-100 bg-slate-50 rounded-3xl h-32 focus:border-indigo-500 focus:bg-white text-xl transition-all shadow-inner";
+          input.placeholder = "Wpisz rozwiązanie...";
+          const btn = document.createElement("button");
+          btn.className =
+            "w-full bg-slate-900 text-white font-black py-5 rounded-2xl hover:bg-black transition shadow-lg";
+          btn.innerText = "SPRAWDŹ";
+          btn.onclick = () => handleOpenSubmit();
+          wrap.appendChild(hint);
+          wrap.appendChild(toolbar);
+          wrap.appendChild(input);
+          wrap.appendChild(btn);
+          interaction.appendChild(wrap);
+        }
+      }
+
+      function handleChoice(val, btn) {
+        const q = state.questions[state.currentIndex];
+        const allBtns = document.querySelectorAll(".option-btn");
+        allBtns.forEach((b) => (b.disabled = true));
+        const isCorrect = val === q.correctText;
+        if (isCorrect) {
+          btn.classList.add("correct");
+          state.correctCount++;
+        } else {
+          btn.classList.add("wrong");
+          allBtns.forEach((b) => {
+            if (b.innerText === q.correctText) b.classList.add("correct");
+          });
+          flagCurrent();
+        }
+        showFeedback(isCorrect);
+      }
+
+      function handleOpenSubmit() {
+        const q = state.questions[state.currentIndex];
+        const input = document.getElementById("math-input");
+        const val = input.value.toLowerCase().replace(/\s/g, "");
+        const isCorrect = q.keywords.some((k) =>
+          val.includes(k.toLowerCase().replace(/\s/g, ""))
+        );
+        if (isCorrect) state.correctCount++;
+        else flagCurrent();
+        document.getElementById(
+          "interaction-area"
+        ).innerHTML = `<div class='p-6 bg-slate-50 rounded-3xl border border-slate-100 text-slate-500'><p class='italic font-medium text-lg'>${
+          input.value || "(pusto)"
+        }</p></div>`;
+        showFeedback(isCorrect);
+      }
+
+      function flagCurrent() {
+        const q = state.questions[state.currentIndex];
+        if (!state.flagged.some((f) => f.id === q.id)) state.flagged.push(q);
+      }
+
+      function showFeedback(isCorrect) {
+        const q = state.questions[state.currentIndex];
+        const msgDiv = document.getElementById("motivational-message");
+        if (isCorrect) {
+          msgDiv.innerText =
+            goodMessages[Math.floor(Math.random() * goodMessages.length)];
+          msgDiv.className =
+            "mb-6 p-4 rounded-2xl text-center font-bold text-lg bg-emerald-50 text-emerald-700 border border-emerald-100 animate-bounce";
+        } else {
+          msgDiv.innerText =
+            encouragementMessages[
+              Math.floor(Math.random() * encouragementMessages.length)
+            ];
+          msgDiv.className =
+            "mb-6 p-4 rounded-2xl text-center font-bold text-lg bg-indigo-50 text-indigo-700 border border-indigo-100";
+        }
+        document.getElementById("explanation-text").innerHTML = formatText(
+          q.exp
+        );
+        document.getElementById("answer-reveal").innerText = q.ans;
+        document.getElementById("feedback-area").classList.remove("hidden");
+        setTimeout(() => {
+          window.scrollTo({
+            top: document.body.scrollHeight,
+            behavior: "smooth",
+          });
+        }, 100);
+      }
+
+      function goNext() {
+        state.currentIndex++;
+        if (state.currentIndex < state.questions.length) render();
+        else showSummary();
+      }
+
+      function showSummary() {
+        const modal = document.getElementById("result-modal");
+        const body = document.getElementById("modal-body");
+        const btn = document.getElementById("modal-btn");
+        modal.classList.remove("hidden");
+        if (state.flagged.length > 0) {
+          document.getElementById("modal-icon").innerText = "💪";
+          document.getElementById("modal-title").innerText = "Koniec!";
+          body.innerText = `Wynik: ${state.correctCount}/${state.questions.length}. Powtórz błędy (${state.flagged.length} zadań).`;
+          btn.innerText = "POWTÓRZ BŁĘDY";
+          btn.onclick = () => {
+            state.questions = [...state.flagged];
+            state.flagged = [];
+            state.currentIndex = 0;
+            state.correctCount = 0;
+            state.isReview = true;
+            modal.classList.add("hidden");
+            render();
+          };
+        } else {
+          document.getElementById("modal-icon").innerText = "🏆";
+          document.getElementById("modal-title").innerText = "Brawo!";
+          body.innerText = "Bezbłędnie! Jesteś mistrzem algebry!";
+          btn.innerText = "OD NOWA";
+          btn.onclick = () => {
+            modal.classList.add("hidden");
+            resetToStart();
+          };
+        }
+      }
+
+      function confirmReset() {
+        if (confirm("Reset?")) resetToStart();
+      }
+      resetToStart();
+    </script>
+  </body>
+</html>
